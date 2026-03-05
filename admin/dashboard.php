@@ -1,143 +1,133 @@
 <?php
 session_start();
+require '../db.php';
 
-// SECURITY CHECK: If not logged in OR not an Admin, send them back to the index page
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'Admin') {
     header("Location: ../index.php");
     exit();
 }
-?>
 
+// Fetch real stats from DB
+$teachers_count = $pdo->query("SELECT COUNT(*) FROM Users WHERE role = 'Teacher'")->fetchColumn();
+$students_count = $pdo->query("SELECT COUNT(*) FROM Users WHERE role = 'Student'")->fetchColumn();
+$classes_count  = $pdo->query("SELECT COUNT(*) FROM Classrooms")->fetchColumn();
+$posts_count    = $pdo->query("SELECT COUNT(*) FROM Posts")->fetchColumn();
+?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
+    <title>Admin Dashboard - BAAMS</title>
     <link rel="stylesheet" href="../style.css">
-    <style>
-        /* Specific styles for the dashboard layout to keep things clean */
-        body {
-            display: flex;
-            align-items: flex-start;
-            justify-content: flex-start;
-            height: 100vh;
-            padding: 0;
-            margin: 0;
-        }
-        .sidebar {
-            width: 250px;
-            background-color: var(--container-bg);
-            height: 100vh;
-            padding: 20px;
-            border-right: 1px solid var(--input-border);
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-        .main-content {
-            flex-grow: 1;
-            padding: 40px;
-            background-color: var(--bg-color);
-            height: 100vh;
-            overflow-y: auto;
-        }
-        .nav-btn {
-            background-color: transparent;
-            color: var(--text-color);
-            border: 1px solid var(--input-border);
-            padding: 10px;
-            text-align: left;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-        .nav-btn:hover {
-            background-color: var(--btn-bg);
-            color: var(--btn-text);
-        }
-        .logout-btn {
-            margin-top: auto;
-            background-color: #dc3545;
-            color: white;
-            border: none;
-            padding: 10px;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        .logout-btn:hover {
-            background-color: #c82333;
-        }
-        .dashboard-cards {
-            display: flex;
-            gap: 20px;
-            margin-top: 20px;
-        }
-        .card {
-            background-color: var(--container-bg);
-            padding: 20px;
-            border-radius: 8px;
-            border: 1px solid var(--input-border);
-            flex: 1;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        }
-    </style>
 </head>
 <body>
+<div class="page-layout">
 
-    <div class="sidebar">
-        <h2 id="dash-title">Admin Panel</h2>
-        <button class="nav-btn" id="nav-users" onclick="window.location.href='manage_users.php'">Manage Users</button>
-        <button class="nav-btn" onclick="window.location.href='manage_classrooms.php'">Manage Classrooms</button>
-        <button class="nav-btn" id="nav-settings">System Settings</button>
-        
-        <div class="ui-controls" style="flex-direction: column; gap: 10px; border: none;">
-            <button id="theme-toggle">🌙 Dark Mode</button>
-            <button id="lang-toggle">🌐 En / Ku</button>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h2><span class="logo-icon">🎓</span> BAAMS</h2>
+            <p data-en="Admin Panel" data-ku="پەنێڵی بەڕێوەبەر">Admin Panel</p>
         </div>
+        <nav class="sidebar-nav">
+            <a class="nav-btn active" href="dashboard.php">
+                <span class="nav-icon">🏠</span>
+                <span data-en="Dashboard" data-ku="داشبۆرد">Dashboard</span>
+            </a>
+            <a class="nav-btn" href="manage_users.php">
+                <span class="nav-icon">👥</span>
+                <span data-en="Manage Users" data-ku="بەڕێوەبردنی بەکارهێنەران">Manage Users</span>
+            </a>
+            <a class="nav-btn" href="manage_classrooms.php">
+                <span class="nav-icon">🏫</span>
+                <span data-en="Manage Classrooms" data-ku="بەڕێوەبردنی پۆلەکان">Manage Classrooms</span>
+            </a>
+            <a class="nav-btn" href="invite_student.php">
+                <span class="nav-icon">✉️</span>
+                <span data-en="Invite Students" data-ku="داواکردنی قوتابیان">Invite Students</span>
+            </a>
+        </nav>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-controls">
+            <button id="theme-toggle" class="control-btn">🌙 Dark Mode</button>
+            <button id="lang-toggle" class="control-btn">🌐 کوردی</button>
+        </div>
+        <a class="logout-btn" href="../logout.php">🚪 <span data-en="Logout" data-ku="دەرچوون">Logout</span></a>
+    </aside>
 
-        <button class="logout-btn" onclick="window.location.href='../logout.php'" id="nav-logout">Logout</button>
-    </div>
-
+    <!-- MAIN CONTENT -->
     <div class="main-content">
-        <h1 id="welcome-text">Welcome, Administrator</h1>
-        <p id="sub-text">Overview of the management system.</p>
+        <div class="top-bar">
+            <h1 data-en="Dashboard Overview" data-ku="ئیمایی داشبۆرد">Dashboard Overview</h1>
+        </div>
 
-        <div class="dashboard-cards">
-            <div class="card">
-                <h3 id="card-teachers">Total Teachers</h3>
-                <p>--</p>
+        <div class="page-content">
+            <div class="page-header">
+                <h1 data-en="Welcome, Administrator 👋" data-ku="بەخێربێیت، بەڕێوەبەر 👋">Welcome, Administrator 👋</h1>
+                <p data-en="Here's a summary of your institution." data-ku="ئەمەش کورتێکی دامەزراوەکەتە.">Here's a summary of your institution.</p>
             </div>
-            <div class="card">
-                <h3 id="card-students">Total Students</h3>
-                <p>--</p>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple">👨‍🏫</div>
+                    <div class="stat-info">
+                        <h3><?php echo $teachers_count; ?></h3>
+                        <p data-en="Total Teachers" data-ku="کۆی مامۆستایان">Total Teachers</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon cyan">🎓</div>
+                    <div class="stat-info">
+                        <h3><?php echo $students_count; ?></h3>
+                        <p data-en="Total Students" data-ku="کۆی قوتابیان">Total Students</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">🏫</div>
+                    <div class="stat-info">
+                        <h3><?php echo $classes_count; ?></h3>
+                        <p data-en="Active Classrooms" data-ku="پۆلە چالاکەکان">Active Classrooms</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange">📄</div>
+                    <div class="stat-info">
+                        <h3><?php echo $posts_count; ?></h3>
+                        <p data-en="Posts & Materials" data-ku="پۆستەکان و مەتریالەکان">Posts & Materials</p>
+                    </div>
+                </div>
             </div>
-            <div class="card">
-                <h3 id="card-classes">Active Classrooms</h3>
-                <p>--</p>
+
+            <!-- Quick Access -->
+            <div class="section-title">⚡ <span data-en="Quick Actions" data-ku="کردارەکانی خێرا">Quick Actions</span></div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: 16px;">
+                <a href="manage_users.php" class="panel" style="padding: 22px; text-decoration: none; display: flex; align-items: center; gap: 14px; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+                    <div class="stat-icon purple" style="margin:0;">👥</div>
+                    <div>
+                        <div style="font-weight:700; font-size:14px;" data-en="Manage Users" data-ku="بەڕێوەبردنی بەکارهێنەران">Manage Users</div>
+                        <div style="font-size:12px; color:var(--text-muted);" data-en="Add, edit, delete accounts" data-ku="زیادکردن، دەستکاری، سڕینەوە">Add, edit, delete accounts</div>
+                    </div>
+                </a>
+                <a href="manage_classrooms.php" class="panel" style="padding: 22px; text-decoration: none; display: flex; align-items: center; gap: 14px; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+                    <div class="stat-icon green" style="margin:0;">🏫</div>
+                    <div>
+                        <div style="font-weight:700; font-size:14px;" data-en="Classrooms" data-ku="پۆلەکان">Classrooms</div>
+                        <div style="font-size:12px; color:var(--text-muted);" data-en="View and manage all classes" data-ku="بینین و بەڕێوەبردنی پۆلەکان">View and manage all classes</div>
+                    </div>
+                </a>
+                <a href="invite_student.php" class="panel" style="padding: 22px; text-decoration: none; display: flex; align-items: center; gap: 14px; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+                    <div class="stat-icon cyan" style="margin:0;">✉️</div>
+                    <div>
+                        <div style="font-weight:700; font-size:14px;" data-en="Invite Students" data-ku="داواکردنی قوتابیان">Invite Students</div>
+                        <div style="font-size:12px; color:var(--text-muted);" data-en="Send classroom invitations" data-ku="ناردنی بانگهێشتی پۆل">Send classroom invitations</div>
+                    </div>
+                </a>
             </div>
         </div>
     </div>
-
-    <script src="../script.js"></script>
-    <script>
-        // Specific translation additions for the Admin Dashboard
-        const dashTitle = document.getElementById('dash-title');
-        const welcomeText = document.getElementById('welcome-text');
-        
-        const adminTranslations = {
-            en: { dash: "Admin Panel", welcome: "Welcome, Administrator" },
-            ku: { dash: "پەنێڵی بەڕێوەبەر", welcome: "بەخێربێیت، بەڕێوەبەر" }
-        };
-
-        document.getElementById('lang-toggle').addEventListener('click', () => {
-            // Give the main script a tiny delay to update the HTML attribute first
-            setTimeout(() => {
-                let currentLang = document.documentElement.getAttribute('data-lang');
-                dashTitle.innerText = adminTranslations[currentLang].dash;
-                welcomeText.innerText = adminTranslations[currentLang].welcome;
-            }, 50);
-        });
-    </script>
+</div>
+<script src="../script.js"></script>
 </body>
 </html>
