@@ -57,6 +57,7 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <div class="card">
             <div class="card-header">
                 <div class="card-title">👥 <span data-en="All Users" data-ku="هەموو بەکارهێنەران">All Users</span></div>
+                <a href="create_user.php" class="btn btn-primary btn-sm">➕ Create User</a>
             </div>
             <div class="table-wrap">
                 <table class="data-table">
