@@ -1,68 +1,78 @@
-// BAAMS Classroom System - Shared JavaScript
-// Theme Toggle & Language Toggle
-
+/**
+ * BAAMS Classroom System — shared script.js
+ * Handles: theme toggle (dark default), language toggle (EN/KU)
+ */
 (function () {
-    const html = document.documentElement;
+    'use strict';
 
-    // --- THEME TOGGLE ---
-    const themeBtn = document.getElementById('theme-toggle');
-    if (themeBtn) {
-        // Load saved theme
-        const savedTheme = localStorage.getItem('baams-theme') || 'light';
-        html.setAttribute('data-theme', savedTheme);
-        updateThemeBtn(savedTheme);
+    // -------------------------------------------------------
+    // THEME — default: DARK (matching index.html)
+    // -------------------------------------------------------
+    const root = document.documentElement;
+    const saved = localStorage.getItem('baams-theme') || 'dark';
+    root.setAttribute('data-theme', saved);
+    updateThemeBtn(saved);
 
-        themeBtn.addEventListener('click', () => {
-            const current = html.getAttribute('data-theme');
-            const next = current === 'light' ? 'dark' : 'light';
-            html.setAttribute('data-theme', next);
-            localStorage.setItem('baams-theme', next);
-            updateThemeBtn(next);
-        });
-    }
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('#theme-toggle');
+        if (!btn) return;
+        const current = root.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('baams-theme', next);
+        updateThemeBtn(next);
+    });
 
     function updateThemeBtn(theme) {
         const btn = document.getElementById('theme-toggle');
         if (!btn) return;
         if (theme === 'dark') {
-            btn.innerHTML = '☀️ Light Mode';
+            btn.innerHTML = '☀️ <span data-en="Light Mode" data-ku="دۆخی ڕووناک">Light Mode</span>';
         } else {
-            btn.innerHTML = '🌙 Dark Mode';
+            btn.innerHTML = '🌙 <span data-en="Dark Mode" data-ku="دۆخی تاریک">Dark Mode</span>';
         }
     }
 
-    // --- LANGUAGE TOGGLE ---
-    const langBtn = document.getElementById('lang-toggle');
-    if (langBtn) {
-        const savedLang = localStorage.getItem('baams-lang') || 'en';
-        html.setAttribute('data-lang', savedLang);
-        if (savedLang === 'ku') {
-            html.setAttribute('dir', 'rtl');
-            applyTranslations('ku');
-            langBtn.innerHTML = '🌐 English';
-        } else {
-            html.setAttribute('dir', 'ltr');
-        }
+    // -------------------------------------------------------
+    // LANGUAGE — default: EN
+    // -------------------------------------------------------
+    const savedLang = localStorage.getItem('baams-lang') || 'en';
+    root.setAttribute('data-lang', savedLang);
+    applyLanguage(savedLang);
 
-        langBtn.addEventListener('click', () => {
-            const current = html.getAttribute('data-lang') || 'en';
-            const next = current === 'en' ? 'ku' : 'en';
-            html.setAttribute('data-lang', next);
-            html.setAttribute('dir', next === 'ku' ? 'rtl' : 'ltr');
-            localStorage.setItem('baams-lang', next);
-            langBtn.innerHTML = next === 'ku' ? '🌐 English' : '🌐 کوردی';
-            applyTranslations(next);
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('#lang-toggle');
+        if (!btn) return;
+        const current = root.getAttribute('data-lang');
+        const next = current === 'en' ? 'ku' : 'en';
+        root.setAttribute('data-lang', next);
+        localStorage.setItem('baams-lang', next);
+        applyLanguage(next);
+        btn.textContent = next === 'en' ? '🌐 کوردی' : '🌐 English';
+    });
+
+    function applyLanguage(lang) {
+        const key = lang === 'ku' ? 'data-ku' : 'data-en';
+        document.querySelectorAll('[data-en],[data-ku]').forEach(function (el) {
+            const val = el.getAttribute(key);
+            if (val) el.textContent = val;
         });
+        // Set lang toggle button label
+        const lbtn = document.getElementById('lang-toggle');
+        if (lbtn) lbtn.textContent = lang === 'en' ? '🌐 کوردی' : '🌐 English';
+        // RTL for Kurdish
+        document.body.style.direction = lang === 'ku' ? 'rtl' : 'ltr';
     }
 
-    // Apply stored theme on page load (even without theme-toggle button)
-    const stored = localStorage.getItem('baams-theme');
-    if (stored) html.setAttribute('data-theme', stored);
-
-    function applyTranslations(lang) {
-        // All translatable elements use data-en and data-ku attributes
-        document.querySelectorAll('[data-en]').forEach(el => {
-            el.textContent = el.getAttribute('data-' + lang) || el.getAttribute('data-en');
+    // -------------------------------------------------------
+    // Animate stat progress bars after load
+    // -------------------------------------------------------
+    window.addEventListener('load', function () {
+        document.querySelectorAll('.stat-progress-fill').forEach(function (bar) {
+            const target = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(function () { bar.style.width = target; }, 150);
         });
-    }
+    });
+
 })();

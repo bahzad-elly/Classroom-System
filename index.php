@@ -36,17 +36,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login'])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-lang="en">
+<html lang="en" data-theme="dark" data-lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BAAMS - Classroom Login</title>
     <link rel="stylesheet" href="style.css">
-    <style>
-        body { background: var(--bg-gradient); background-attachment: fixed; }
-    </style>
 </head>
 <body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
     <div class="login-page">
         <div class="login-card">
             <div class="login-logo">

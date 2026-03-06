@@ -52,18 +52,16 @@ $pending_count   = $total_students - $submitted_count;
 $is_overdue = strtotime($assignment['due_date']) < time();
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-lang="en">
+<html lang="en" data-theme="dark" data-lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Submissions – <?php echo htmlspecialchars($assignment['title']); ?></title>
     <link rel="stylesheet" href="style.css">
-    <style>
-        body { background: var(--bg-gradient); background-attachment: fixed; min-height: 100vh; }
-        .sub-wrap { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
-    </style>
+    <style>.sub-wrap{max-width:900px;margin:0 auto;padding:32px 20px;position:relative;z-index:1;}</style>
 </head>
 <body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
     <div class="sub-wrap">
         <a href="view_class.php?id=<?php echo $class_id; ?>" class="back-link">← Back to Classroom</a>
 

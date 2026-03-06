@@ -1,119 +1,90 @@
 <?php
 session_start();
 require '../db.php';
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'Admin') { header("Location: ../index.php"); exit(); }
 
-// SECURITY: Ensure user is Admin or Teacher
-if (!isset($_SESSION['user_id']) || ($_SESSION['role'] !== 'Admin' && $_SESSION['role'] !== 'Teacher')) {
-    header("Location: ../index.php");
-    exit();
-}
+$success = $error = '';
+$students   = $pdo->query("SELECT id, email FROM Users WHERE role='Student' ORDER BY email")->fetchAll(PDO::FETCH_ASSOC);
+$classrooms = $pdo->query("SELECT id, name FROM Classrooms ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 
-$user_id = $_SESSION['user_id'];
-$role = $_SESSION['role'];
-$success_message = '';
-$error_message = '';
-
-// --- LOGIC: Handle Sending the Invite ---
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['send_invite'])) {
-    $class_id = $_POST['class_id'];
-    $student_id = $_POST['student_id'];
-
-    if (!empty($class_id) && !empty($student_id)) {
-        try {
-            $check_stmt = $pdo->prepare("SELECT status FROM Classroom_Members WHERE classroom_id = :cid AND user_id = :uid");
-            $check_stmt->execute(['cid' => $class_id, 'uid' => $student_id]);
-            $existing = $check_stmt->fetch(PDO::FETCH_ASSOC);
-
-            if ($existing) {
-                $error_message = "This student is already " . $existing['status'] . " for this class.";
-            } else {
-                $pdo->prepare("INSERT INTO Classroom_Members (classroom_id, user_id, status) VALUES (:cid, :uid, 'Invited')")
-                    ->execute(['cid' => $class_id, 'uid' => $student_id]);
-
-                $class_stmt = $pdo->prepare("SELECT name, join_code FROM Classrooms WHERE id = :cid");
-                $class_stmt->execute(['cid' => $class_id]);
-                $class_data = $class_stmt->fetch(PDO::FETCH_ASSOC);
-
-                $message = "You have been invited to join " . $class_data['name'] . ". The class code is: " . $class_data['join_code'];
-                $pdo->prepare("INSERT INTO Notifications (user_id, message) VALUES (:uid, :msg)")
-                    ->execute(['uid' => $student_id, 'msg' => $message]);
-
-                $success_message = "Invite and notification sent successfully!";
-            }
-        } catch(PDOException $e) {
-            $error_message = "An error occurred while sending the invite.";
+if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['send_invite'])) {
+    $student_id = (int)$_POST['student_id'];
+    $class_id   = (int)$_POST['class_id'];
+    if ($student_id && $class_id) {
+        $check = $pdo->prepare("SELECT id FROM Classroom_Members WHERE user_id=:uid AND classroom_id=:cid");
+        $check->execute(['uid'=>$student_id,'cid'=>$class_id]);
+        if ($check->rowCount() > 0) {
+            $error = "This student is already in that classroom.";
+        } else {
+            $pdo->prepare("INSERT INTO Classroom_Members (user_id, classroom_id, status) VALUES (:uid,:cid,'Invited')")
+                ->execute(['uid'=>$student_id,'cid'=>$class_id]);
+            $success = "Invitation sent successfully!";
         }
-    }
+    } else { $error = "Please select both a student and a classroom."; }
 }
-
-// --- FETCH DROPDOWNS ---
-$students = $pdo->query("SELECT id, email FROM Users WHERE role = 'Student' ORDER BY email ASC")->fetchAll(PDO::FETCH_ASSOC);
-
-if ($role === 'Admin') {
-    $classrooms = $pdo->query("SELECT id, name FROM Classrooms ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
-} else {
-    $cs = $pdo->prepare("SELECT id, name FROM Classrooms WHERE teacher_id = :tid ORDER BY name ASC");
-    $cs->execute(['tid' => $user_id]);
-    $classrooms = $cs->fetchAll(PDO::FETCH_ASSOC);
-}
-
-$back_url = ($role === 'Admin') ? 'dashboard.php' : '../teacher/dashboard.php';
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invite Students - BAAMS</title>
-    <link rel="stylesheet" href="../style.css">
-    <style>
-        body { background: var(--bg-gradient); background-attachment: fixed; min-height: 100vh; }
-        .invite-wrap { max-width: 560px; margin: 0 auto; padding: 40px 20px; }
-    </style>
+<html lang="en" data-theme="dark" data-lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invite Student – BAAMS</title>
+<link rel="stylesheet" href="../style.css">
 </head>
 <body>
-    <div class="invite-wrap">
-        <a href="<?php echo $back_url; ?>" class="back-link">← <span data-en="Back to Dashboard" data-ku="گەڕانەوە بۆ داشبۆرد">Back to Dashboard</span></a>
-
-        <?php if (!empty($success_message)): ?>
-            <div class="alert alert-success">✅ <?php echo htmlspecialchars($success_message); ?></div>
-        <?php endif; ?>
-        <?php if (!empty($error_message)): ?>
-            <div class="alert alert-danger">⚠️ <?php echo htmlspecialchars($error_message); ?></div>
-        <?php endif; ?>
-
-        <div class="panel">
-            <div class="panel-header">
-                <h3>✉️ <span data-en="Send Classroom Invite" data-ku="ناردنی بانگهێشتی پۆل">Send Classroom Invite</span></h3>
-            </div>
-            <div class="panel-body">
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<div class="page-layout">
+<aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🎓</div><div class="logo-text">BAAMS <span>Admin Panel</span></div></div>
+    <nav class="sidebar-nav">
+        <div class="nav-section-title">OVERVIEW</div>
+        <a class="nav-btn" href="dashboard.php"><span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span></a>
+        <div class="nav-section-title">MANAGEMENT</div>
+        <a class="nav-btn" href="manage_users.php"><span class="nav-icon">👥</span><span class="nav-label">Manage Users</span></a>
+        <a class="nav-btn" href="manage_classrooms.php"><span class="nav-icon">🏫</span><span class="nav-label">Classrooms</span></a>
+        <a class="nav-btn active" href="invite_student.php"><span class="nav-icon">✉️</span><span class="nav-label">Invite Students</span></a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-card"><div class="user-avatar">🛡️</div><div class="user-info"><div class="user-name">Administrator</div><div class="user-role">Admin</div></div></div>
+        <div style="margin-top:10px; display:flex; flex-direction:column; gap:5px;">
+            <button id="theme-toggle" class="control-btn">🌙 Dark Mode</button>
+            <button id="lang-toggle" class="control-btn">🌐 کوردی</button>
+        </div>
+        <a class="logout-btn" href="../logout.php" style="margin-top:10px;">🚪 Logout</a>
+    </div>
+</aside>
+<div class="main-content">
+    <div class="top-bar"><div class="topbar-title" data-en="Invite Students" data-ku="بانگهێشتکردنی قوتابیان">Invite Students</div></div>
+    <div class="page-content">
+        <div class="card" style="max-width:520px; margin:0 auto;">
+            <div class="card-header"><div class="card-title">✉️ <span data-en="Send Classroom Invite" data-ku="ناردنی بانگهێشتنامەی پۆل">Send Classroom Invite</span></div></div>
+            <div style="padding:22px;">
+                <?php if ($success): ?><div class="alert alert-success">✅ <?php echo $success; ?></div><?php endif; ?>
+                <?php if ($error):   ?><div class="alert alert-danger">⚠️ <?php echo $error; ?></div><?php endif; ?>
                 <form action="invite_student.php" method="POST">
-                    <div class="form-group">
-                        <label data-en="Select Classroom" data-ku="پۆل هەڵبژێرە">Select Classroom</label>
-                        <select name="class_id" required>
-                            <option value="">-- Choose a Class --</option>
-                            <?php foreach ($classrooms as $class): ?>
-                                <option value="<?php echo $class['id']; ?>"><?php echo htmlspecialchars($class['name']); ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
                     <div class="form-group">
                         <label data-en="Select Student" data-ku="قوتابی هەڵبژێرە">Select Student</label>
                         <select name="student_id" required>
-                            <option value="">-- Choose a Student --</option>
-                            <?php foreach ($students as $student): ?>
-                                <option value="<?php echo $student['id']; ?>"><?php echo htmlspecialchars($student['email']); ?></option>
+                            <option value="">— Choose Student —</option>
+                            <?php foreach ($students as $s): ?>
+                                <option value="<?php echo $s['id']; ?>"><?php echo htmlspecialchars($s['email']); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <button type="submit" name="send_invite" class="btn btn-primary btn-full">
-                        📨 <span data-en="Send Invite" data-ku="بانگهێشتنامە بنێرە">Send Invite</span>
-                    </button>
+                    <div class="form-group">
+                        <label data-en="Select Classroom" data-ku="پۆل هەڵبژێرە">Select Classroom</label>
+                        <select name="class_id" required>
+                            <option value="">— Choose Classroom —</option>
+                            <?php foreach ($classrooms as $cls): ?>
+                                <option value="<?php echo $cls['id']; ?>"><?php echo htmlspecialchars($cls['name']); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <button type="submit" name="send_invite" class="btn btn-primary btn-full">✉️ <span data-en="Send Invite" data-ku="ناردنی بانگهێشتنامە">Send Invite</span></button>
                 </form>
             </div>
         </div>
     </div>
-
-    <script src="../script.js"></script>
+</div>
+</div>
+<script src="../script.js"></script>
 </body>
 </html>
